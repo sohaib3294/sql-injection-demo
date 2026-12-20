@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SQL Injection Demo - Teacher Login</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    .box { border: 2px solid black; padding: 12px; margin: 10px 0; width: 520px; }
+    .vulnerable { border-color: red; }
+    .safe { border-color: green; }
+    input { display: block; margin: 6px 0; padding: 5px; width: 300px; }
+    button { padding: 6px 14px; margin-top: 4px; }
+    .query { background: #f2f2f2; padding: 8px; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+  <h2>SQL Injection Demo - Teacher Login</h2>
+  <!-- Viva line: SQL Injection is when an attacker puts SQL code in an input box, and the database runs it as a real command. -->
+  <p><b>Try this:</b> email me kuch bhi likho, password me ye likho: <b>' OR '1'='1</b><br>
+  Vulnerable login khul jayega, Safe login nahi khulega. Ye sirf browser me simulation hai, koi real database nahi hai.</p>
+  <p>Real teacher (normal login ke liye): email <b>teacher@school.com</b> / password <b>12345</b></p>
+
+  <!-- 1. VULNERABLE LOGIN - input ko seedha query me jor diya -->
+  <div class="box vulnerable">
+    <h3>1. Vulnerable Login (Unsafe)</h3>
+    <input id="vulEmail" type="text" placeholder="Email">
+    <input id="vulPass" type="text" placeholder="Password">
+    <button onclick="vulnerableLogin()">Login</button>
+    <p>Query jo banegi:</p>
+    <p class="query" id="vulQuery">...</p>
+    <p id="vulResult"></p>
+  </div>
+
+  <!-- 2. SAFE LOGIN - ? placeholder, input sirf text hai -->
+  <div class="box safe">
+    <h3>2. Safe Login (Prepared Statement)</h3>
+    <input id="safeEmail" type="text" placeholder="Email">
+    <input id="safePass" type="text" placeholder="Password">
+    <button onclick="safeLogin()">Login</button>
+    <p>Query jo banegi:</p>
+    <p class="query" id="safeQuery">...</p>
+    <p id="safeResult"></p>
+  </div>
+
+  <script>
+    // Fake teachers table - sirf practice ke liye, real database nahi hai
+    var teachers = [
+      { email: "teacher@school.com", password: "12345" }
+    ];
+
+    // Vulnerable login: input ko seedha query string me jor diya - yehi bug hai
+    function vulnerableLogin() {
+      var email = document.getElementById("vulEmail").value;
+      var password = document.getElementById("vulPass").value;
+
+      // Query aise banti hai - input query ka hissa ban jata hai
+      var query = "SELECT * FROM teachers WHERE email = '" + email + "' AND password = '" + password + "'";
+      document.getElementById("vulQuery").textContent = query;
+
+      // Fake database check: agar password me ' OR '1'='1 hai to condition hamesha true ho jati hai
+      if (password.indexOf("' OR '1'='1") !== -1) {
+        document.getElementById("vulResult").textContent = "Login ho gaya! Attacker bina password ke andar aa gaya.";
+      } else {
+        // Normal check: email aur password dono match hone chahiye
+        var found = false;
+        for (var i = 0; i < teachers.length; i++) {
+          if (teachers[i].email === email && teachers[i].password === password) {
+            found = true;
+          }
+        }
+        document.getElementById("vulResult").textContent = found ? "Login ho gaya! (sahi teacher)" : "Login failed - galat email ya password.";
+      }
+    }
+
+    // Safe login: ? placeholder use hota hai, input sirf text samjha jata hai, SQL nahi
+    function safeLogin() {
+      var email = document.getElementById("safeEmail").value;
+      var password = document.getElementById("safePass").value;
+
+      // Query me ? hota hai - input query ko change nahi kar sakta
+      var query = "SELECT * FROM teachers WHERE email = ? AND password = ?  [values: '" + email + "', '" + password + "']";
+      document.getElementById("safeQuery").textContent = query;
+
+      // Input ko sirf text ki tarah check karo - poora match hona chahiye
+      var found = false;
+      for (var i = 0; i < teachers.length; i++) {
+        if (teachers[i].email === email && teachers[i].password === password) {
+          found = true;
+        }
+      }
+      document.getElementById("safeResult").textContent = found ? "Login ho gaya! (sahi teacher)" : "Login failed - ' OR '1'='1 yahan sirf text hai, SQL nahi chala.";
+    }
+  </script>
+
+</body>
+</html>
